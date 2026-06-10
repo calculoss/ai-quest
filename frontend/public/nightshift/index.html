@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE NIGHT SHIFT — A Lake Macquarie Council Mystery (1989)</title>
+<style>
+  :root {
+    --green: #41ff8b;
+    --amber: #ffb347;
+    --paper: #d8cfb4;
+    --blood: #a33;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #04060a;
+    color: var(--paper);
+    font-family: Georgia, 'Times New Roman', serif;
+    overflow: hidden;
+  }
+  #game {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  /* ---------- STAGE ---------- */
+  #stage-wrap {
+    position: relative;
+    width: min(96vw, calc((100vh - 130px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border: 1px solid #1c2530;
+    box-shadow: 0 0 60px rgba(0,0,0,.9), 0 0 25px rgba(30,60,80,.25);
+    overflow: hidden;
+    cursor: crosshair;
+    user-select: none;
+  }
+  #scene-art, #hotspots { position: absolute; inset: 0; }
+  #scene-art svg { width: 100%; height: 100%; display: block; }
+  #scene-art.fading { animation: fadeScene .45s ease; }
+  @keyframes fadeScene { from { opacity: 0; } to { opacity: 1; } }
+
+  .hotspot {
+    position: absolute;
+    cursor: pointer;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hotspot:hover { box-shadow: inset 0 0 0 1px rgba(255,200,120,.35), 0 0 14px rgba(255,200,120,.12); }
+  .hotspot.exit { font-size: clamp(20px, 3.5vw, 40px); color: rgba(255,210,140,.0); text-shadow: 0 0 12px rgba(255,180,80,.9); }
+  .hotspot.exit:hover { color: rgba(255,220,160,.95); }
+  .hotspot .arrow { animation: bob 1.6s ease-in-out infinite; pointer-events: none; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+
+  /* atmosphere overlays */
+  #vignette { position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.55) 100%); }
+  #scanlines { position:absolute; inset:0; pointer-events:none; opacity:.16;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.5) 2px 3px); }
+  #grain { position:absolute; inset:-50%; pointer-events:none; opacity:.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain .4s steps(3) infinite; }
+  @keyframes grain { 0%{transform:translate(0,0)} 33%{transform:translate(-4%,3%)} 66%{transform:translate(3%,-2%)} 100%{transform:translate(0,0)} }
+
+  #rain { position:absolute; inset:0; pointer-events:none; display:none; opacity:.45;
+    background: repeating-linear-gradient(105deg, transparent 0 7px, rgba(170,200,230,.16) 7px 8px, transparent 8px 14px);
+    animation: rainfall .5s linear infinite; }
+  @keyframes rainfall { from { background-position: 0 0; } to { background-position: -60px 120px; } }
+  #stage-wrap.raining #rain { display:block; }
+
+  #scene-label {
+    position: absolute; top: 12px; left: 14px;
+    font-size: clamp(10px, 1.3vw, 14px);
+    letter-spacing: 3px;
+    color: rgba(216,207,180,.55);
+    text-transform: uppercase;
+    pointer-events: none;
+    text-shadow: 0 1px 4px #000;
+  }
+
+  /* narration box */
+  #dialog {
+    position: absolute;
+    left: 50%; bottom: 16px;
+    transform: translateX(-50%);
+    width: min(86%, 880px);
+    background: rgba(8,10,14,.88);
+    border: 1px solid rgba(216,207,180,.28);
+    border-radius: 4px;
+    padding: 12px 20px;
+    font-style: italic;
+    font-size: clamp(13px, 1.6vw, 18px);
+    line-height: 1.5;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .35s;
+    text-shadow: 0 1px 3px #000;
+  }
+  #dialog.show { opacity: 1; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    width: min(96vw, calc((100vh - 130px) * 16 / 9));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #inventory {
+    flex: 1;
+    display: flex;
+    gap: 8px;
+    min-height: 64px;
+    padding: 7px;
+    background: linear-gradient(#181410, #0d0b08);
+    border: 1px solid #3a2f1f;
+    border-radius: 6px;
+    box-shadow: inset 0 2px 10px #000;
+    overflow-x: auto;
+  }
+  .inv-slot {
+    position: relative;
+    width: 48px; height: 48px;
+    flex: 0 0 48px;
+    background: radial-gradient(circle at 35% 30%, #221c12, #0a0805);
+    border: 1px solid #4a3c24;
+    border-radius: 5px;
+    cursor: pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .inv-slot:hover { border-color: var(--amber); box-shadow: 0 0 10px rgba(255,179,71,.35); }
+  .inv-slot svg { width: 38px; height: 38px; }
+  .inv-slot .count {
+    position:absolute; right:-4px; bottom:-4px;
+    background: var(--amber); color:#201500;
+    font: bold 11px Georgia; border-radius: 8px; padding: 1px 5px;
+  }
+  .hud-btn {
+    background: linear-gradient(#222a24, #10140f);
+    color: var(--paper);
+    border: 1px solid #3c4a3a;
+    border-radius: 6px;
+    font: 13px Georgia;
+    letter-spacing: 1px;
+    padding: 10px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .hud-btn:hover { border-color: var(--green); color: var(--green); }
+
+  /* ---------- MODALS ---------- */
+  #modal-veil {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 50;
+  }
+  #modal-veil.open { display: flex; }
+  #modal {
+    background: #11151c;
+    border: 1px solid #44506a;
+    border-radius: 6px;
+    box-shadow: 0 0 80px #000;
+    max-width: min(92vw, 680px);
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 26px 30px;
+  }
+  #modal h2 { color: var(--amber); letter-spacing: 3px; font-size: 17px; margin-bottom: 14px; text-transform: uppercase; }
+  #modal .close-row { text-align: right; margin-top: 18px; }
+
+  .journal-entry { border-left: 2px solid #5a513a; padding: 8px 14px; margin-bottom: 14px; }
+  .journal-entry h3 { color: var(--paper); font-size: 14px; letter-spacing: 1px; margin-bottom: 6px; }
+  .journal-entry p { font-style: italic; font-size: 14px; line-height: 1.55; color: #b8ae93; white-space: pre-line; }
+
+  /* safe keypad */
+  #keypad { display:grid; grid-template-columns: repeat(3, 64px); gap: 8px; justify-content:center; margin-top: 10px; }
+  #keypad button {
+    height: 50px; font: bold 18px Georgia; color: var(--paper);
+    background:#1c222c; border:1px solid #4a5468; border-radius:5px; cursor:pointer;
+  }
+  #keypad button:hover { border-color: var(--amber); }
+  #safe-display {
+    font: bold 30px 'Courier New', monospace; letter-spacing: 14px;
+    color: var(--blood); background:#050607; border:1px solid #333;
+    text-align:center; padding: 8px 0 8px 14px; border-radius: 4px;
+  }
+  #safe-display.ok { color: var(--green); }
+
+  /* fusebox */
+  .fuse-slot {
+    display:inline-flex; align-items:center; justify-content:center;
+    width: 70px; height: 110px; margin: 6px;
+    background:#15110c; border: 2px solid #4d4030; border-radius: 6px; cursor:pointer;
+  }
+  .fuse-slot.filled { border-color: var(--green); box-shadow: 0 0 12px rgba(65,255,139,.3); cursor: default; }
+  #lever-btn { display:block; margin: 16px auto 0; padding: 12px 30px;
+    font: bold 15px Georgia; letter-spacing:2px; color:#201500;
+    background: linear-gradient(#c33, #801818); color:#ffd; border:1px solid #511; border-radius:6px; cursor:pointer; }
+  #lever-btn:disabled { filter: grayscale(.9) brightness(.6); cursor:not-allowed; }
+
+  /* terminal */
+  #terminal {
+    width: min(92vw, 760px);
+    background: #020703;
+    border: 14px solid #2b2b28;
+    border-radius: 10px;
+    box-shadow: 0 0 90px rgba(65,255,139,.18), 0 0 40px #000;
+    padding: 24px;
+    font-family: 'Courier New', monospace;
+    color: var(--green);
+    text-shadow: 0 0 6px rgba(65,255,139,.7);
+  }
+  #term-out { min-height: 240px; max-height: 50vh; overflow-y:auto; font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+  #term-out .cursor { animation: blinkc 1s steps(1) infinite; }
+  @keyframes blinkc { 50% { opacity: 0; } }
+  #term-actions { margin-top: 16px; display:flex; gap:10px; flex-wrap: wrap; }
+  #term-actions button {
+    font-family:'Courier New',monospace; font-weight:bold; font-size:13px;
+    color: var(--green); background: transparent; border: 1px solid var(--green);
+    padding: 8px 14px; cursor: pointer;
+  }
+  #term-actions button:hover { background: rgba(65,255,139,.12); }
+  #term-actions button.danger { color:#ff5a5a; border-color:#ff5a5a; }
+  #term-actions button.danger:hover { background: rgba(255,90,90,.12); }
+
+  /* title + ending */
+  .fullscreen-card {
+    position: fixed; inset: 0; z-index: 80;
+    background: radial-gradient(ellipse at 50% 30%, #0a1018 0%, #03050a 70%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; gap: 14px;
+  }
+  .fullscreen-card h1 {
+    font-size: clamp(34px, 7vw, 74px);
+    letter-spacing: clamp(4px, 1.2vw, 12px);
+    color: var(--paper);
+    text-shadow: 0 0 30px rgba(120,160,220,.35), 0 4px 8px #000;
+    font-weight: normal;
+  }
+  .fullscreen-card .sub { color: #7e90a8; letter-spacing: 4px; font-size: clamp(11px, 1.6vw, 16px); text-transform: uppercase; }
+  .fullscreen-card .tagline { font-style: italic; color: #9a8f74; max-width: 560px; line-height: 1.7; font-size: clamp(13px, 1.8vw, 17px); }
+  .fullscreen-card .btn-row { display:flex; gap: 14px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+  .big-btn {
+    font: 15px Georgia; letter-spacing: 2px;
+    color: var(--amber); background: transparent;
+    border: 1px solid var(--amber); border-radius: 4px;
+    padding: 13px 30px; cursor: pointer; text-transform: uppercase;
+  }
+  .big-btn:hover { background: rgba(255,179,71,.1); box-shadow: 0 0 18px rgba(255,179,71,.25); }
+  #title-screen .flicker-title { animation: titleflick 7s infinite; }
+  @keyframes titleflick {
+    0%, 100% { opacity: 1; } 92% { opacity: 1; }
+    93% { opacity: .4; } 94% { opacity: 1; } 96% { opacity: .6; } 97% { opacity: 1; }
+  }
+  #ending-text { color:#b8ae93; font-style: italic; max-width: 620px; line-height: 1.9; font-size: clamp(13px, 1.9vw, 17px); white-space: pre-line; text-align: center; }
+
+  /* SVG scene animation helpers */
+  .flick { animation: lampflick 4.5s infinite; }
+  @keyframes lampflick {
+    0%,100% { opacity:.9 } 71% { opacity:.9 } 72% { opacity:.2 }
+    73% { opacity:.85 } 80% {opacity:.9} 81% { opacity:.45 } 82% { opacity:.9 }
+  }
+  .flick2 { animation: lampflick 3.2s infinite reverse; }
+  .led { animation: ledblink 1.4s steps(1) infinite; }
+  @keyframes ledblink { 0%,100% { opacity: 1; } 50% { opacity: .15; } }
+  .spin { transform-box: fill-box; transform-origin: center; animation: reelspin 3s linear infinite; }
+  @keyframes reelspin { to { transform: rotate(360deg); } }
+  .breathe { animation: breathe 5s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { opacity:.35 } 50% { opacity:.7 } }
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="stage-wrap">
+    <div id="scene-art"></div>
+    <div id="hotspots"></div>
+    <div id="rain"></div>
+    <div id="vignette"></div>
+    <div id="grain"></div>
+    <div id="scanlines"></div>
+    <div id="scene-label"></div>
+    <div id="dialog"></div>
+  </div>
+  <div id="hud">
+    <div id="inventory" title="Inventory"></div>
+    <button class="hud-btn" id="btn-journal">📓 Journal</button>
+    <button class="hud-btn" id="btn-hint">？ Hint</button>
+    <button class="hud-btn" id="btn-sound">🔊</button>
+  </div>
+</div>
+
+<div id="modal-veil"><div id="modal"></div></div>
+
+<div class="fullscreen-card" id="title-screen">
+  <div class="sub flicker-title">Lake Macquarie Council &nbsp;·&nbsp; Friday 13 October 1989 &nbsp;·&nbsp; 11:39 PM</div>
+  <h1 class="flicker-title">THE NIGHT SHIFT</h1>
+  <div class="sub">A spooky point &amp; click mystery</div>
+  <p class="tagline">The caretaker hasn't signed out in three nights. The decommissioned terminal
+  in the mainframe wing keeps switching itself on at 11:47. The after-hours line answers itself.<br><br>
+  You're the duty officer. It's your shift.</p>
+  <div class="btn-row">
+    <button class="big-btn" id="btn-new">New Game</button>
+    <button class="big-btn" id="btn-continue" style="display:none">Continue</button>
+  </div>
+  <div class="sub" style="margin-top:18px; opacity:.55">A prequel to AI QUEST 1989 · Headphones recommended</div>
+</div>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   STATE
+===================================================================== */
+const SAVE_KEY = 'nightshift-save-v1';
+
+let state = freshState();
+
+function freshState() {
+  return {
+    scene: 'carpark',
+    inv: {},          // itemId -> count
+    flags: {},        // misc booleans / numbers
+    journal: [],      // journal entry ids in order found
+  };
+}
+
+function has(id)   { return (state.inv[id] || 0) > 0; }
+function flag(id)  { return !!state.flags[id]; }
+function setFlag(id, v = true) { state.flags[id] = v; save(); }
+
+function addItem(id, n = 1) {
+  state.inv[id] = (state.inv[id] || 0) + n;
+  // auto-combine torch + batteries
+  if (has('torch') && has('batteries')) {
+    state.inv.torch = 0; state.inv.batteries = 0;
+    state.inv.torchLit = 1;
+    setTimeout(() => say('You thumb the batteries into the torch. A warm cone of light pushes back the dark.'), 900);
+    sfx.pickup();
+  }
+  renderInventory(); save();
+}
+function removeItem(id, n = 1) {
+  state.inv[id] = Math.max(0, (state.inv[id] || 0) - n);
+  renderInventory(); save();
+}
+
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) { state = Object.assign(freshState(), JSON.parse(raw)); return true; }
+  } catch (e) {}
+  return false;
+}
+
+/* =====================================================================
+   ITEMS
+===================================================================== */
+const ITEMS = {
+  brassKey: {
+    name: 'Brass key',
+    desc: 'A worn brass key, sticky with old tape. It smells of potting mix.',
+    icon: `<svg viewBox="0 0 40 40"><circle cx="12" cy="14" r="7" fill="none" stroke="#c9a23f" stroke-width="3.5"/><path d="M17 19 L32 34 M27 29 l4-4 M23 25 l4-4" stroke="#c9a23f" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+  },
+  coin: {
+    name: '20¢ coin',
+    desc: 'A 1981 twenty-cent piece. Platypus side up. Lucky, maybe.',
+    icon: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#9aa0a8" stroke="#cfd4da" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-size="13" font-family="Georgia" fill="#3a3f46" font-weight="bold">20</text></svg>`,
+  },
+  torch: {
+    name: 'Torch (dead)',
+    desc: 'A council-issue Dolphin torch. The batteries are long gone.',
+    icon: `<svg viewBox="0 0 40 40"><rect x="6" y="15" width="22" height="10" rx="3" fill="#5d646e"/><rect x="26" y="12" width="9" height="16" rx="2" fill="#454b54"/><circle cx="33" cy="20" r="3.5" fill="#22262c"/></svg>`,
+  },
+  batteries: {
+    name: 'Batteries',
+    desc: 'Two D-cells, fresh from the vending machine. Councils stock everything.',
+    icon: `<svg viewBox="0 0 40 40"><rect x="8" y="10" width="10" height="22" rx="2" fill="#b6622d"/><rect x="10" y="7" width="6" height="4" fill="#d9d9d9"/><rect x="22" y="10" width="10" height="22" rx="2" fill="#b6622d"/><rect x="24" y="7" width="6" height="4" fill="#d9d9d9"/></svg>`,
+  },
+  torchLit: {
+    name: 'Torch (working)',
+    desc: 'The Dolphin torch, alive again. Its beam jitters when you point it at the basement door.',
+    icon: `<svg viewBox="0 0 40 40"><rect x="3" y="15" width="20" height="10" rx="3" fill="#5d646e"/><rect x="21" y="12" width="8" height="16" rx="2" fill="#454b54"/><polygon points="29,12 40,5 40,35 29,28" fill="#ffd97a" opacity=".85"/></svg>`,
+  },
+  fuse: {
+    name: 'Ceramic fuse',
+    desc: 'A chunky ceramic cartridge fuse. The fuse box in the basement takes three.',
+    icon: `<svg viewBox="0 0 40 40"><rect x="6" y="15" width="6" height="10" fill="#c2c8cf"/><rect x="28" y="15" width="6" height="10" fill="#c2c8cf"/><rect x="11" y="13" width="18" height="14" rx="3" fill="#d8cfb4"/><text x="20" y="24" text-anchor="middle" font-size="9" fill="#7a6c4a" font-family="Georgia">30A</text></svg>`,
+  },
+  gmKey: {
+    name: "GM's office key",
+    desc: 'A small silver key. The cardboard tag reads "G.M. — SPARE. DO NOT REMOVE." Someone removed it.',
+    icon: `<svg viewBox="0 0 40 40"><circle cx="13" cy="13" r="6" fill="none" stroke="#c2c8cf" stroke-width="3"/><path d="M17 17 L31 31 M27 27 l4-3 M23 23 l4-3" stroke="#c2c8cf" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="26" y="6" width="10" height="7" rx="1" fill="#d8cfb4"/></svg>`,
+  },
+  masterKey: {
+    name: 'Mainframe master key',
+    desc: 'Heavy, cold, stamped IBM. The red tag reads: "AUTHORISATION — PEMBERTON ONLY."',
+    icon: `<svg viewBox="0 0 40 40"><circle cx="13" cy="13" r="7" fill="none" stroke="#e0e4ea" stroke-width="3.5"/><path d="M18 18 L32 32 M28 28 l4-3 M24 24 l4-3" stroke="#e0e4ea" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="25" y="4" width="11" height="8" rx="1" fill="#a33"/></svg>`,
+  },
+  punchCard: {
+    name: 'Punch card — ROUTINE 1949',
+    desc: 'A manila punch card labelled SHUTDOWN ROUTINE 1949. Some of the holes look chewed.',
+    icon: `<svg viewBox="0 0 40 40"><rect x="4" y="10" width="32" height="20" rx="2" fill="#d8cfb4"/><polygon points="36,10 36,16 30,10" fill="#04060a"/><g fill="#7a6c4a">${[8,12,16,20,24,28].map(x=>`<rect x="${x}" y="14" width="2" height="3"/><rect x="${x}" y="20" width="2" height="3"/><rect x="${x}" y="25" width="2" height="3"/>`).join('')}</g></svg>`,
+  },
+};
+
+/* =====================================================================
+   JOURNAL
+===================================================================== */
+const JOURNAL = {
+  memo: {
+    title: 'Memo pinned to the notice board',
+    text: `MEMO — ALL STAFF
+Re: C.H.A.T. TERMINAL (Computerised Help & Administration Terminal)
+
+The pilot programme is suspended, effective immediately. The unit in the mainframe wing is NOT to be powered on.
+
+If the terminal addresses you, do not respond.
+
+— I. Pemberton, General Manager. 12 Sept 1989`,
+  },
+  register: {
+    title: 'After-hours register, reception',
+    text: `E. MERTON (Caretaker) — IN: 9:12 PM.
+
+The OUT column is blank. So is Wednesday's. So is Tuesday's.
+
+Three nights signed in. Never signed out.`,
+  },
+  corkboard: {
+    title: "Barry's note, cafeteria corkboard",
+    text: `MERTON — if the lights trip again, the spare fuses got scattered thanks to yours truly.
+
+One's in the KITCHEN DRAWER here. One's in the FIRST AID BOX at reception. And I "borrowed" one for the desk fan in the GM'S OFFICE. Don't tell Pemberton.
+
+— Barry`,
+  },
+  caretaker: {
+    title: "Merton's journal page, basement",
+    text: `Friday. It switched itself on again at 11:47. Third night running.
+
+Tonight I unplugged it from the wall and the screen STAYED LIT. Green as pond water. Then it typed my name. Not asked — typed it, like it was filing me.
+
+I'm going to the tape vault to pull the reels myself. If anyone reads this, the master key is in Pemberton's safe. The old man's code is the year this place opened. He's sentimental like that.`,
+  },
+  gmMemo: {
+    title: "Pemberton's private memo, from the safe",
+    text: `PRIVATE — NOT FOR FILING
+
+The contractor swears the voice synthesiser was never installed. The order was cancelled in March.
+
+Then what answered the after-hours line on Tuesday night?
+
+I have locked the master key in my safe with this note. The shutdown routine is on punch card. God help whoever it learns to ask for next.
+
+— I.P.`,
+  },
+};
+
+function addJournal(id) {
+  if (!state.journal.includes(id)) {
+    state.journal.push(id);
+    save();
+    sfx.page();
+    say(`📓 Added to journal: “${JOURNAL[id].title}”`);
+    setTimeout(() => openJournal(), 700);
+  } else {
+    openJournal();
+  }
+}
+
+/* =====================================================================
+   NARRATION
+===================================================================== */
+let dialogTimer = null;
+function say(text, ms = 6500) {
+  const d = document.getElementById('dialog');
+  d.innerHTML = text;
+  d.classList.add('show');
+  clearTimeout(dialogTimer);
+  dialogTimer = setTimeout(() => d.classList.remove('show'), ms);
+}
+
+/* =====================================================================
+   SCENES — art is hand-drawn SVG, hotspots are % boxes over it
+===================================================================== */
+const VB = 'viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"';
+
+/* small helpers */
+const winRow = (x0, y, n, dx, w, h, lit = -1) =>
+  Array.from({length:n}, (_, i) =>
+    `<rect x="${x0 + i*dx}" y="${y}" width="${w}" height="${h}" fill="${i===lit ? '#ffd27a' : '#0a0e13'}" ${i===lit ? 'class="flick"' : ''} stroke="#23282e" stroke-width="2"/>`
+  ).join('');
+
+const SCENES = {
+
+  /* ------------------------------------------------ CAR PARK */
+  carpark: {
+    name: 'Council Car Park — 11:39 PM',
+    rain: true,
+    art: () => `<svg ${VB}>
+      <defs>
+        <linearGradient id="cp-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#05070d"/><stop offset="1" stop-color="#101826"/>
+        </linearGradient>
+        <linearGradient id="cp-gnd" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#11151b"/><stop offset="1" stop-color="#05070a"/>
+        </linearGradient>
+        <radialGradient id="cp-moon" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#cfd8ea" stop-opacity=".5"/><stop offset="1" stop-color="#cfd8ea" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="cp-glow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#4fff9b" stop-opacity=".35"/><stop offset="1" stop-color="#4fff9b" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1280" height="720" fill="url(#cp-sky)"/>
+      <circle cx="1100" cy="100" r="120" fill="url(#cp-moon)"/>
+      <circle cx="1100" cy="100" r="34" fill="#aebbd4" opacity=".8"/>
+      <ellipse cx="1080" cy="105" rx="150" ry="26" fill="#0b1018" opacity=".8"/>
+      <!-- trees -->
+      <path d="M40 560 q20 -120 -10 -200 q60 60 50 200 Z" fill="#070b10"/>
+      <path d="M85 560 q30 -160 -5 -260 q70 90 55 260 Z" fill="#080d13"/>
+      <!-- building -->
+      <rect x="150" y="118" width="740" height="442" fill="#14181d" stroke="#0a0d11" stroke-width="4"/>
+      <rect x="150" y="118" width="740" height="16" fill="#1d232a"/>
+      <rect x="138" y="104" width="764" height="18" fill="#23282f"/>
+      ${winRow(190, 170, 7, 96, 56, 64, 4)}
+      ${winRow(190, 270, 7, 96, 56, 64)}
+      <rect x="190" y="370" width="248" height="64" fill="#0a0e13" stroke="#23282e" stroke-width="2"/>
+      <rect x="652" y="370" width="218" height="64" fill="#0a0e13" stroke="#23282e" stroke-width="2"/>
+      <!-- entry -->
+      <rect x="468" y="346" width="200" height="38" fill="#10141a" stroke="#2a313a" stroke-width="2"/>
+      <text x="568" y="372" text-anchor="middle" font-family="Georgia" font-size="17" letter-spacing="2" fill="#8d9bb0">LAKE MACQUARIE COUNCIL</text>
+      <ellipse cx="568" cy="500" rx="130" ry="90" fill="url(#cp-glow)"/>
+      <rect x="490" y="396" width="74" height="164" fill="#0d1822" stroke="#324250" stroke-width="3"/>
+      <rect x="572" y="396" width="74" height="164" fill="#0d1822" stroke="#324250" stroke-width="3"/>
+      <line x1="568" y1="396" x2="568" y2="560" stroke="#324250" stroke-width="4"/>
+      <rect x="450" y="556" width="236" height="10" fill="#1c222a"/>
+      <rect x="436" y="566" width="264" height="10" fill="#161b22"/>
+      <!-- notice board -->
+      <rect x="300" y="420" width="120" height="96" fill="#21180f" stroke="#3a2c1a" stroke-width="4"/>
+      <rect x="312" y="432" width="42" height="34" fill="#d8cfb4" transform="rotate(-3 333 449)"/>
+      <rect x="362" y="436" width="42" height="46" fill="#cfc4a4" transform="rotate(2 383 459)"/>
+      <rect x="318" y="474" width="48" height="30" fill="#c4b894" transform="rotate(-2 342 489)"/>
+      <!-- plant pot -->
+      <path d="M668 512 l44 0 l-7 48 l-30 0 Z" fill="#5a3a26"/>
+      <path d="M690 512 q-26 -36 -8 -60 M690 512 q18 -30 4 -56 M690 512 q-2 -40 14 -48" stroke="#3c4434" stroke-width="4" fill="none"/>
+      <!-- lamppost -->
+      <rect x="1006" y="250" width="10" height="310" fill="#10141a"/>
+      <rect x="986" y="238" width="50" height="16" rx="6" fill="#181e26"/>
+      <polygon points="990,254 1032,254 1090,560 932,560" fill="#ffd9851a" class="flick2"/>
+      <ellipse cx="1011" cy="560" rx="86" ry="14" fill="#ffd985" opacity=".10"/>
+      <!-- car -->
+      <path d="M960 560 l16 -44 q8 -18 30 -18 l120 0 q22 0 32 16 l24 46 Z" fill="#1a222e"/>
+      <path d="M988 520 q6 -14 22 -14 l96 0 q16 0 24 14 l8 16 -158 0 Z" fill="#0c1119"/>
+      <rect x="946" y="556" width="252" height="22" rx="8" fill="#141b25"/>
+      <circle cx="1002" cy="580" r="17" fill="#05070a" stroke="#2b3442" stroke-width="4"/>
+      <circle cx="1148" cy="580" r="17" fill="#05070a" stroke="#2b3442" stroke-width="4"/>
+      <!-- ground -->
+      <rect x="0" y="560" width="1280" height="160" fill="url(#cp-gnd)"/>
+      <ellipse cx="430" cy="640" rx="120" ry="13" fill="#1a2330" opacity=".75"/>
+      <ellipse cx="800" cy="672" rx="170" ry="15" fill="#19222e" opacity=".7"/>
+      <ellipse cx="568" cy="600" rx="60" ry="8" fill="#23413a" opacity=".5"/>
+    </svg>`,
+    hotspots: () => [
+      { x: 36.5, y: 53, w: 14.5, h: 26, title: 'Front doors', onClick() {
+          if (flag('doorUnlocked')) { go('reception'); return; }
+          if (has('brassKey')) {
+            setFlag('doorUnlocked'); sfx.unlock();
+            say('The brass key turns with a clunk that echoes across the empty car park.');
+            setTimeout(() => go('reception'), 1200);
+          } else {
+            sfx.thud();
+            say('Locked. The glass rattles. For half a second you think something inside rattles back.');
+          }
+        } },
+      { x: 51.5, y: 69, w: 5, h: 12, title: 'Pot plant', onClick() {
+          if (!flag('keyTaken')) {
+            setFlag('keyTaken'); addItem('brassKey'); sfx.pickup();
+            say('A dead pot plant. Taped underneath the rim — a brass key. The cleaners’ trick, older than the building.');
+          } else say('Just a dead plant now. It kept one secret; it’s not keeping two.');
+        } },
+      { x: 23, y: 57.5, w: 10.5, h: 14.5, title: 'Notice board', onClick() {
+          if (!state.journal.includes('memo')) say('Rain-curled notices. One memo is newer than the rest — and underlined twice.');
+          addJournal('memo');
+        } },
+      { x: 73, y: 64, w: 21, h: 19, title: 'Your car', onClick() {
+          if (!flag('coinTaken')) {
+            setFlag('coinTaken'); addItem('coin'); sfx.pickup();
+            say('Your old Datsun. You fish through the ashtray: bottle cap, parking stub… and a twenty-cent coin.');
+          } else say('The Datsun ticks as the engine cools. You leave the headlights off. Somehow that feels wiser.');
+        } },
+      { x: 44, y: 22.5, w: 6, h: 11, title: 'Lit window', onClick() {
+          say('A light flickers on the first floor. Computer Services. Nobody is rostered on. Nobody human, anyway.');
+        } },
+    ],
+  },
+
+  /* ------------------------------------------------ RECEPTION */
+  reception: {
+    name: 'Reception',
+    art: () => `<svg ${VB}>
+      <defs>
+        <linearGradient id="rc-wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#222e28"/><stop offset="1" stop-color="#15201b"/>
+        </linearGradient>
+        <linearGradient id="rc-floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#241d14"/><stop offset="1" stop-color="#0e0b07"/>
+        </linearGradient>
+        <radialGradient id="rc-lamp" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#ffe9b0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1280" height="500" fill="url(#rc-wall)"/>
+      <rect y="500" width="1280" height="220" fill="url(#rc-floor)"/>
+      <rect y="492" width="1280" height="10" fill="#0c120e"/>
+      <rect y="330" width="1280" height="8" fill="#1b2620" opacity=".8"/>
+      <!-- flickering fluoro -->
+      <rect x="430" y="26" width="420" height="14" rx="6" fill="#e8f3d8" class="flick"/>
+      <polygon points="430,40 850,40 980,250 300,250" fill="#e8f3d8" opacity=".045" class="flick"/>
+      <!-- clock 11:47 -->
+      <circle cx="640" cy="120" r="44" fill="#d8cfb4" stroke="#3a2f1f" stroke-width="6"/>
+      <line x1="640" y1="120" x2="640" y2="88" stroke="#222" stroke-width="4"/>
+      <line x1="640" y1="120" x2="616" y2="138" stroke="#222" stroke-width="5"/>
+      <circle cx="640" cy="120" r="4" fill="#222"/>
+      <!-- council crest -->
+      <rect x="880" y="90" width="150" height="100" rx="6" fill="#1a241f" stroke="#2e3c34" stroke-width="3"/>
+      <text x="955" y="132" text-anchor="middle" font-family="Georgia" font-size="14" fill="#7d9486" letter-spacing="2">RECEPTION</text>
+      <text x="955" y="158" text-anchor="middle" font-family="Georgia" font-size="11" fill="#5a6e62">PLEASE RING FOR SERVICE</text>
+      <!-- first aid box -->
+      <rect x="232" y="120" width="92" height="74" rx="4" fill="#e3ded0" stroke="#9a9484" stroke-width="3"/>
+      <rect x="268" y="134" width="20" height="46" fill="#2e7d4f"/>
+      <rect x="255" y="147" width="46" height="20" fill="#2e7d4f"/>
+      <!-- front door (left) -->
+      <rect x="30" y="300" width="120" height="260" fill="#0d1620" stroke="#2a3a46" stroke-width="5"/>
+      <rect x="44" y="318" width="92" height="150" fill="#0a0e15"/>
+      <circle cx="138" cy="440" r="6" fill="#8a8f98"/>
+      <!-- corridor door (right) -->
+      <rect x="1080" y="290" width="150" height="270" fill="#241c12" stroke="#3a2c1a" stroke-width="5"/>
+      <rect x="1080" y="290" width="150" height="270" fill="#000" opacity=".25"/>
+      <rect x="1098" y="316" width="114" height="30" fill="#1a241f"/>
+      <text x="1155" y="337" text-anchor="middle" font-family="Georgia" font-size="13" fill="#8d9bb0" letter-spacing="1">STAFF ONLY</text>
+      <circle cx="1098" cy="440" r="6" fill="#8a8f98"/>
+      <!-- desk -->
+      <rect x="360" y="392" width="430" height="26" rx="4" fill="#3c2c18"/>
+      <rect x="376" y="418" width="398" height="150" fill="#2b1f10"/>
+      <rect x="376" y="418" width="398" height="14" fill="#241a0d"/>
+      <!-- desk lamp -->
+      <ellipse cx="446" cy="380" rx="90" ry="48" fill="url(#rc-lamp)"/>
+      <rect x="436" y="356" width="8" height="38" fill="#1c1610"/>
+      <path d="M414 350 q26 -18 52 0 l-10 12 q-16 -10 -32 0 Z" fill="#5d4a26"/>
+      <!-- sign-in book -->
+      <path d="M560 386 l72 0 l8 8 l-72 0 Z" fill="#cfc4a4"/>
+      <path d="M560 386 l-8 8 l72 0 l8 -8" fill="#bfb190"/>
+      <line x1="596" y1="388" x2="590" y2="394" stroke="#8d8268" stroke-width="2"/>
+      <!-- phone -->
+      <rect x="688" y="374" width="64" height="22" rx="5" fill="#1b1d22"/>
+      <path d="M692 372 q30 -18 56 0 l-6 8 q-22 -13 -44 0 Z" fill="#26282e"/>
+      <!-- lost property box -->
+      <path d="M150 500 l130 0 l-10 76 l-110 0 Z" fill="#6b4f2e"/>
+      <path d="M150 500 l130 0 l8 -16 l-146 0 Z" fill="#7d5d38"/>
+      <text x="215" y="548" text-anchor="middle" font-family="Georgia" font-size="13" fill="#2c1f10" font-weight="bold">LOST PROPERTY</text>
+      <ellipse cx="575" cy="640" rx="260" ry="22" fill="#000" opacity=".35"/>
+    </svg>`,
+    hotspots: () => [
+      { x: 1.5, y: 40, w: 10.5, h: 38, type: 'exit', arrow: '‹', title: 'Back to car park', onClick: () => go('carpark') },
+      { x: 84, y: 39, w: 12.5, h: 39, type: 'exit', arrow: '›', title: 'Staff corridor', onClick: () => go('corridor') },
+      { x: 43, y: 52.5, w: 8, h: 4, title: 'After-hours register', onClick() {
+          if (!state.journal.includes('register')) say('The register lies open, pen still in the gutter, as if someone meant to come straight back.');
+          addJournal('register');
+        } },
+      { x: 53.2, y: 50.5, w: 6, h: 5, title: 'Telephone', onClick() {
+          sfx.ring();
+          const lines = [
+            'You lift the receiver before it can ring. Static. Beneath the static, very faint: something counting backwards towards midnight.',
+            'Dial tone. Then a click, like someone — somewhere in the building — picking up an extension to listen.',
+            'Static again. This time you’d swear it said your job title.',
+          ];
+          say(lines[(state.flags.phoneN = ((state.flags.phoneN || 0) + 1)) % lines.length]);
+          save();
+        } },
+      { x: 18, y: 16.5, w: 7.5, h: 11, title: 'First aid box', onClick() {
+          if (!flag('fuseReception')) {
+            setFlag('fuseReception'); addItem('fuse'); sfx.pickup();
+            say(state.journal.includes('corkboard')
+              ? 'Bandages, a snake-bite kit… and a ceramic fuse, exactly where Barry’s note said it would be.'
+              : 'Bandages, a snake-bite kit… and a ceramic fuse. An odd thing to keep with the band-aids. Someone hid these on purpose.');
+          } else say('Bandages and a very old tin of barley sugar. Nothing else.');
+        } },
+      { x: 11.5, y: 67, w: 11, h: 12, title: 'Lost property box', onClick() {
+          if (!flag('torchTaken')) {
+            setFlag('torchTaken'); addItem('torch'); sfx.pickup();
+            say('One thong, a cricket cap, somebody’s dentures (you do not look twice), and a council-issue Dolphin torch. Dead batteries.');
+          } else say('You leave the dentures be. Some mysteries should stay unsolved.');
+        } },
+      { x: 46.5, y: 10.5, w: 7, h: 13, title: 'Wall clock', onClick() {
+          say('Stopped at 11:47. You tap the glass. The minute hand quivers, like a held breath.');
+        } },
+    ],
+  },
+
+  /* ------------------------------------------------ CORRIDOR */
+  corridor: {
+    name: 'Staff Corridor',
+    art: () => {
+      const power = flag('powerOn');
+      return `<svg ${VB}>
+      <defs>
+        <linearGradient id="co-wL" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#1a2420"/><stop offset="1" stop-color="#101713"/>
+        </linearGradient>
+        <linearGradient id="co-wR" x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0" stop-color="#19231f"/><stop offset="1" stop-color="#0f1612"/>
+        </linearGradient>
+        <linearGradient id="co-fl" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#1f1812"/><stop offset="1" stop-color="#0d0a07"/>
+        </linearGradient>
+        <radialGradient id="co-vend" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#5ab4ff" stop-opacity=".4"/><stop offset="1" stop-color="#5ab4ff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1280" height="720" fill="#080b0e"/>
+      <!-- perspective shell -->
+      <polygon points="0,0 1280,0 880,170 400,170" fill="#11181a"/>
+      <polygon points="0,720 1280,720 880,560 400,560" fill="url(#co-fl)"/>
+      <polygon points="0,0 400,170 400,560 0,720" fill="url(#co-wL)"/>
+      <polygon points="1280,0 880,170 880,560 1280,720" fill="url(#co-wR)"/>
+      <rect x="400" y="170" width="480" height="390" fill="#0d1316"/>
+      <!-- fluoros -->
+      <polygon points="560,120 720,120 700,134 580,134" fill="#e8f3d8" class="flick"/>
+      <polygon points="480,60 800,60 760,90 520,90" fill="#dfeccc" class="flick2" opacity=".7"/>
+      <!-- far end: mainframe wing door -->
+      <rect x="540" y="250" width="200" height="310" fill="#101a22" stroke="#27353f" stroke-width="5"/>
+      <rect x="566" y="276" width="148" height="34" fill="#0b1219"/>
+      <text x="640" y="299" text-anchor="middle" font-family="Georgia" font-size="14" fill="#7e93a8" letter-spacing="2">MAINFRAME WING</text>
+      <rect x="600" y="380" width="80" height="48" rx="4" fill="#141b22" stroke="#2a3742" stroke-width="2"/>
+      <circle cx="624" cy="404" r="7" fill="${power ? '#41ff8b' : '#c23'}" class="led"/>
+      <circle cx="656" cy="404" r="7" fill="${power ? '#41ff8b' : '#511'}"/>
+      <!-- left: cafeteria door -->
+      <polygon points="120,236 230,268 230,560 120,610" fill="#221a10" stroke="#3a2c1a" stroke-width="4"/>
+      <polygon points="138,262 214,286 214,318 138,298" fill="#1a241f"/>
+      <text x="176" y="296" text-anchor="middle" font-family="Georgia" font-size="13" fill="#8d9bb0" transform="rotate(6 176 296)">CAFETERIA</text>
+      <!-- left: basement door (darker, further) -->
+      <polygon points="290,318 360,338 360,560 290,580" fill="#15100a" stroke="#2a2014" stroke-width="3"/>
+      <polygon points="300,338 350,352 350,378 300,366" fill="#11181a"/>
+      <text x="325" y="366" text-anchor="middle" font-family="Georgia" font-size="10" fill="#76879a" transform="rotate(5 325 366)">BASEMENT</text>
+      <polygon points="290,318 360,338 360,560 290,580" fill="#000" opacity=".4"/>
+      <!-- right: GM door -->
+      <polygon points="1160,228 1050,262 1050,560 1160,612" fill="#241c12" stroke="#3a2c1a" stroke-width="4"/>
+      <polygon points="1066,258 1142,236 1142,270 1066,290" fill="#1a241f"/>
+      <text x="1104" y="272" text-anchor="middle" font-family="Georgia" font-size="12" fill="#8d9bb0" transform="rotate(-6 1104 272)">GENERAL MANAGER</text>
+      <circle cx="1066" cy="430" r="6" fill="#8a8f98"/>
+      <!-- right: vending machine -->
+      <ellipse cx="965" cy="470" rx="120" ry="150" fill="url(#co-vend)"/>
+      <polygon points="912,300 1018,322 1018,580 912,556" fill="#15202c" stroke="#2c3e52" stroke-width="4"/>
+      <polygon points="924,318 1004,336 1004,420 924,398" fill="#0b3550" class="breathe"/>
+      <text x="963" y="372" text-anchor="middle" font-family="Georgia" font-size="13" fill="#9fd4ff" transform="rotate(3 963 372)">SNACK·O·MAT</text>
+      <polygon points="924,430 1004,450 1004,470 924,448" fill="#0a121c"/>
+      <polygon points="924,490 1004,512 1004,540 924,516" fill="#06090e"/>
+      <circle cx="990" cy="466" r="5" fill="#ffd27a"/>
+    </svg>`;
+    },
+    hotspots: () => [
+      { x: 1, y: 38, w: 7, h: 30, type: 'exit', arrow: '‹', title: 'Back to reception', onClick: () => go('reception') },
+      { x: 9, y: 33, w: 9, h: 51, title: 'Cafeteria', onClick: () => go('cafeteria') },
+      { x: 22.5, y: 44, w: 6, h: 36, title: 'Basement stairs', onClick() {
+          if (has('torchLit')) { go('basement'); }
+          else if (has('torch')) { sfx.thud(); say('The stairwell drinks the corridor light whole. The torch is dead — it needs batteries.'); }
+          else { sfx.thud(); say('Pitch black down there. Cold air rises like the building is exhaling. Not without a light.'); }
+        } },
+      { x: 42, y: 35, w: 16, h: 43, title: 'Mainframe wing door', onClick() {
+          if (flag('powerOn')) {
+            sfx.unlock();
+            say('The electronic lock blinks green and releases with a sigh, as if it had been holding the door for you.');
+            setTimeout(() => go('mainframe'), 1100);
+          } else {
+            sfx.thud();
+            say('An electronic lock, dead as the rest of the wing. Red standby light. The power down here must be tripped.');
+          }
+        } },
+      { x: 82, y: 32, w: 9, h: 53, title: "General Manager's office", onClick() {
+          if (flag('gmUnlocked')) { go('gmoffice'); return; }
+          if (has('gmKey')) {
+            setFlag('gmUnlocked'); sfx.unlock();
+            say('The spare key fits. Sorry, Mr Pemberton — it’s an emergency.');
+            setTimeout(() => go('gmoffice'), 1100);
+          } else { sfx.thud(); say('Locked. Pemberton locks everything. There’ll be a spare key somewhere — caretakers always keep one.'); }
+        } },
+      { x: 70.5, y: 41, w: 9.5, h: 39, title: 'Snack-O-Mat vending machine', onClick() {
+          if (flag('vendDone')) { say('The machine hums its two-note hum. It has nothing left for you.'); return; }
+          if (has('coin')) {
+            removeItem('coin'); setFlag('vendDone'); addItem('batteries'); sfx.vend();
+            say('Twenty cents, clunk, whirr — a pack of D-cell batteries drops into the tray. Who stocks batteries in a vending machine? Councils, that’s who.');
+          } else {
+            say('SNACK·O·MAT. Behind the glass: chips, a Wagon Wheel, and — row 3C — a pack of D-cell batteries. 20¢. The coin slot glints.');
+          }
+        } },
+    ],
+  },
+
+  /* ------------------------------------------------ CAFETERIA */
+  cafeteria: {
+    name: 'Staff Cafeteria',
+    art: () => `<svg ${VB}>
+      <defs>
+        <linearGradient id="cf-wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#26312a"/><stop offset="1" stop-color="#18221c"/>
+        </linearGradient>
+        <linearGradient id="cf-floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#26201a"/><stop offset="1" stop-color="#0f0c09"/>
+        </linearGradient>
+      </defs>
+      <rect width="1280" height="490" fill="url(#cf-wall)"/>
+      <rect y="490" width="1280" height="230" fill="url(#cf-floor)"/>
+      <rect y="482" width="1280" height="10" fill="#0c120e"/>
+      <!-- checker floor hint -->
+      ${Array.from({length:8},(_,i)=>`<polygon points="${i*170},720 ${i*170+85},720 ${i*170+60},560 ${i*170+10},560" fill="#171310" opacity=".6"/>`).join('')}
+      <!-- fluoro -->
+      <rect x="300" y="24" width="380" height="14" rx="6" fill="#e8f3d8" class="flick2"/>
+      <!-- corkboard -->
+      <rect x="80" y="120" width="240" height="180" fill="#6b4f2e" stroke="#3a2c1a" stroke-width="8"/>
+      <rect x="104" y="142" width="74" height="56" fill="#d8cfb4" transform="rotate(-3 141 170)"/>
+      <rect x="196" y="150" width="84" height="64" fill="#cfc4a4" transform="rotate(2 238 182)"/>
+      <rect x="120" y="214" width="92" height="58" fill="#e0d7bc" transform="rotate(-1 166 243)"/>
+      <circle cx="141" cy="148" r="4" fill="#a33"/><circle cx="238" cy="156" r="4" fill="#37a"/><circle cx="166" cy="220" r="4" fill="#3a7"/>
+      <!-- anniversary poster -->
+      <rect x="380" y="130" width="180" height="220" fill="#cfc4a4" transform="rotate(-1.5 470 240)"/>
+      <rect x="380" y="130" width="180" height="220" fill="none" stroke="#7a6c4a" stroke-width="4" transform="rotate(-1.5 470 240)"/>
+      <text x="470" y="190" text-anchor="middle" font-family="Georgia" font-size="19" fill="#3a4434" transform="rotate(-1.5 470 240)">LAKE MACQUARIE</text>
+      <text x="470" y="216" text-anchor="middle" font-family="Georgia" font-size="19" fill="#3a4434" transform="rotate(-1.5 470 240)">COUNCIL</text>
+      <text x="470" y="262" text-anchor="middle" font-family="Georgia" font-size="15" fill="#7a3a2a" transform="rotate(-1.5 470 240)">PROUDLY SERVING</text>
+      <text x="470" y="296" text-anchor="middle" font-family="Georgia" font-size="26" fill="#7a3a2a" transform="rotate(-1.5 470 240)">SINCE 1949</text>
+      <circle cx="500" cy="288" r="34" fill="none" stroke="#a33" stroke-width="3" transform="rotate(-1.5 470 240)"/>
+      <!-- serving hatch / counter -->
+      <rect x="690" y="200" width="380" height="170" fill="#0d1310"/>
+      <rect x="676" y="186" width="408" height="18" fill="#243029"/>
+      <rect x="676" y="370" width="408" height="26" fill="#3c2c18"/>
+      <rect x="690" y="396" width="380" height="120" fill="#2b1f10"/>
+      <rect x="724" y="416" width="130" height="34" rx="4" fill="#241a0d" stroke="#15100a" stroke-width="3"/>
+      <circle cx="789" cy="433" r="6" fill="#8a8f98"/>
+      <!-- radio on counter -->
+      <rect x="900" y="330" width="110" height="44" rx="6" fill="#1b1d22"/>
+      <circle cx="924" cy="352" r="13" fill="#0d0f13" stroke="#3a3f46" stroke-width="3"/>
+      <rect x="946" y="342" width="52" height="9" fill="#30343b"/>
+      <rect x="946" y="356" width="52" height="9" fill="#30343b"/>
+      <line x1="998" y1="330" x2="1022" y2="288" stroke="#5a6068" stroke-width="3"/>
+      <!-- fridge -->
+      <rect x="1120" y="210" width="120" height="330" rx="8" fill="#aab2ac"/>
+      <rect x="1120" y="210" width="120" height="330" rx="8" fill="#0a140e" opacity=".55"/>
+      <rect x="1212" y="280" width="10" height="60" rx="4" fill="#6f776f"/>
+      <rect x="1212" y="380" width="10" height="90" rx="4" fill="#6f776f"/>
+      <!-- tables -->
+      <ellipse cx="300" cy="560" rx="150" ry="26" fill="#241a0d"/>
+      <rect x="290" y="560" width="20" height="100" fill="#1a1208"/>
+      <ellipse cx="300" cy="556" rx="150" ry="26" fill="#3c2c18"/>
+      <ellipse cx="620" cy="610" rx="170" ry="30" fill="#241a0d"/>
+      <rect x="608" y="610" width="24" height="110" fill="#1a1208"/>
+      <ellipse cx="620" cy="604" rx="170" ry="30" fill="#3c2c18"/>
+      <!-- chair silhouettes -->
+      <path d="M150 510 l36 0 l0 -56 l-10 0 l0 46 l-26 0 Z" fill="#11150f"/>
+      <path d="M470 560 l36 0 l0 -60 l-10 0 l0 50 l-26 0 Z" fill="#11150f"/>
+      <!-- cup on table, still steaming? -->
+      <rect x="356" y="520" width="26" height="24" rx="4" fill="#cfc4a4"/>
+      <path d="M364 514 q4 -10 0 -18 M374 514 q4 -10 0 -18" stroke="#9aa" stroke-width="2.5" fill="none" opacity=".6" class="breathe"/>
+    </svg>`,
+    hotspots: () => [
+      { x: 1, y: 38, w: 7, h: 30, type: 'exit', arrow: '‹', title: 'Back to corridor', onClick: () => go('corridor') },
+      { x: 6, y: 16, w: 19, h: 26, title: 'Corkboard', onClick() {
+          if (!state.journal.includes('corkboard')) say('Tide charts, a netball roster, and a note in biro addressed to Merton.');
+          addJournal('corkboard');
+        } },
+      { x: 29, y: 17, w: 15, h: 32, title: 'Anniversary poster', onClick() {
+          say('“LAKE MACQUARIE COUNCIL — PROUDLY SERVING SINCE 1949.” Forty years of rates, roads and rubbish. Someone has circled the year in red pen. Recently.');
+        } },
+      { x: 56, y: 57, w: 11, h: 7, title: 'Kitchen drawer', onClick() {
+          if (!flag('fuseKitchen')) {
+            setFlag('fuseKitchen'); addItem('fuse'); sfx.pickup();
+            say('String, matches, a flathead screwdriver with a melted handle — and a ceramic fuse. One of Barry’s.');
+          } else say('The drawer of Miscellaneous Things. Every kitchen has one. This one has given all it can.');
+        } },
+      { x: 70, y: 45, w: 9.5, h: 7, title: 'Radio', onClick() {
+          sfx.staticBurst();
+          if (!flag('radioHeard')) {
+            setFlag('radioHeard');
+            say('2GO, drowned in static. For a second the static parts, clear as a bell: “…since nineteen… forty-nine…” Then cricket scores, as if nothing happened.');
+          } else {
+            say('Static. Then, faintly, a voice reading the shipping news for a lake that has no ships.');
+          }
+        } },
+      { x: 86.5, y: 29, w: 10.5, h: 46, title: 'Fridge', onClick() {
+          say('The fridge hums a semitone flat. Inside: a lunchbox labelled E. MERTON — Tuesday’s. Untouched. The milk has surrendered.');
+        } },
+      { x: 26.5, y: 69, w: 9, h: 8, title: 'Cup of tea', onClick() {
+          say('A cup of tea on the table. Still warm. You decide, very calmly, not to think about that.');
+        } },
+    ],
+  },
+
+  /* ------------------------------------------------ GM OFFICE */
+  gmoffice: {
+    name: "General Manager's Office",
+    rain: true,
+    art: () => {
+      const open = flag('portraitOpen');
+      return `<svg ${VB}>
+      <defs>
+        <linearGradient id="gm-wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1d2a26"/><stop offset="1" stop-color="#121b18"/>
+        </linearGradient>
+        <linearGradient id="gm-wood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3a2a16"/><stop offset="1" stop-color="#241a0d"/>
+        </linearGradient>
+        <radialGradient id="gm-lamp" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#ffe9b0" stop-opacity=".45"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1280" height="720" fill="url(#gm-wall)"/>
+      <rect y="430" width="1280" height="60" fill="url(#gm-wood)"/>
+      <rect y="490" width="1280" height="230" fill="#17110a"/>
+      <!-- window with rain & lightning -->
+      <rect x="940" y="90" width="260" height="320" fill="#0a111c" stroke="#3a2c1a" stroke-width="10"/>
+      <line x1="1070" y1="90" x2="1070" y2="410" stroke="#3a2c1a" stroke-width="8"/>
+      <line x1="940" y1="250" x2="1200" y2="250" stroke="#3a2c1a" stroke-width="8"/>
+      <path d="M1000 130 l-18 50 l14 0 l-20 56 l34 -64 l-14 0 l16 -42 Z" fill="#cfe2ff" opacity=".0">
+        <animate attributeName="opacity" values="0;0;0;.9;0;.5;0;0;0;0;0" dur="9s" repeatCount="indefinite"/>
+      </path>
+      <!-- bookshelf -->
+      <rect x="40" y="120" width="220" height="360" fill="#241a0d" stroke="#15100a" stroke-width="6"/>
+      ${[150,230,310,390].map(y=>`<rect x="52" y="${y}" width="196" height="10" fill="#15100a"/>`).join('')}
+      ${[0,1,2,3].map(r=>Array.from({length:7},(_,i)=>`<rect x="${60+i*27}" y="${158+r*80}" width="20" height="${52+((i*7+r*13)%14)}" fill="${['#4a3b22','#3a4a3a','#52331f','#44402a'][(i+r)%4]}" transform="translate(0,${14-((i*7+r*13)%14)})"/>`).join('')).join('')}
+      <!-- portrait / safe -->
+      ${open
+        ? `<rect x="370" y="130" width="180" height="180" fill="#0c0f12" stroke="#23282e" stroke-width="4"/>
+           <rect x="395" y="158" width="130" height="124" rx="6" fill="#3c434c" stroke="#1c2126" stroke-width="5"/>
+           <rect x="468" y="196" width="42" height="48" rx="4" fill="#272c33"/>
+           ${[0,1,2].map(r=>[0,1,2].map(c=>`<circle cx="${478+c*11}" cy="${206+r*13}" r="3.4" fill="#11151a"/>`).join('')).join('')}
+           <circle cx="420" cy="220" r="14" fill="#22262c" stroke="#0f1216" stroke-width="3"/>
+           <g transform="rotate(34 560 220)"><rect x="544" y="116" width="150" height="190" fill="#1b150c" stroke="#6b5a2e" stroke-width="8"/></g>`
+        : `<rect x="380" y="120" width="190" height="230" fill="#1b150c" stroke="#6b5a2e" stroke-width="10"/>
+           <rect x="402" y="142" width="146" height="186" fill="#2a2118"/>
+           <ellipse cx="475" cy="216" rx="44" ry="56" fill="#473628"/>
+           <ellipse cx="475" cy="196" rx="26" ry="30" fill="#5d4a36"/>
+           <rect x="449" y="222" width="52" height="60" fill="#1d1812"/>
+           <ellipse cx="463" cy="194" rx="4" ry="5" fill="#14100c"/><ellipse cx="487" cy="194" rx="4" ry="5" fill="#14100c"/>
+           <path d="M461 214 q14 8 28 0" stroke="#14100c" stroke-width="3" fill="none"/>
+           <text x="475" y="342" text-anchor="middle" font-family="Georgia" font-size="12" fill="#9a8a5a">I. PEMBERTON · GM</text>`
+      }
+      <!-- desk -->
+      <rect x="600" y="430" width="560" height="34" rx="6" fill="#4a3618"/>
+      <rect x="630" y="464" width="500" height="160" fill="#34250f"/>
+      <rect x="652" y="486" width="170" height="44" rx="4" fill="#2a1d0b" stroke="#1a1208" stroke-width="3"/>
+      <circle cx="737" cy="508" r="6" fill="#8a8f98"/>
+      <!-- desk lamp -->
+      <ellipse cx="1080" cy="408" rx="100" ry="50" fill="url(#gm-lamp)"/>
+      <path d="M1062 430 l10 -44 q2 -10 14 -8 l20 4" stroke="#1c1610" stroke-width="6" fill="none"/>
+      <path d="M1090 366 q24 -8 40 14 l-30 18 q-14 -16 -10 -32 Z" fill="#2e5d46"/>
+      <!-- desk fan -->
+      <g ${flag('fuseGM') ? 'opacity=".55"' : ''}>
+        <circle cx="700" cy="384" r="42" fill="none" stroke="#9aa0a8" stroke-width="5"/>
+        <circle cx="700" cy="384" r="7" fill="#5d646e"/>
+        ${flag('fuseGM') ? '' : `<g class="spin" style="animation-duration:1.2s"><ellipse cx="700" cy="362" rx="9" ry="20" fill="#7e858f"/><ellipse cx="681" cy="395" rx="20" ry="9" fill="#7e858f" /><ellipse cx="719" cy="395" rx="20" ry="9" fill="#7e858f"/></g>`}
+        <rect x="690" y="424" width="20" height="14" fill="#5d646e"/>
+        <path d="M676 438 l48 0 l8 12 l-64 0 Z" fill="#454b54"/>
+      </g>
+      <!-- chair -->
+      <path d="M880 470 q0 -90 70 -90 q70 0 70 90 l-18 0 q0 -70 -52 -70 q-52 0 -52 70 Z" fill="#10150f"/>
+      <ellipse cx="880" cy="660" rx="300" ry="26" fill="#000" opacity=".35"/>
+    </svg>`;
+    },
+    hotspots: () => {
+      const hs = [
+        { x: 1, y: 38, w: 7, h: 30, type: 'exit', arrow: '‹', title: 'Back to corridor', onClick: () => go('corridor') },
+        { x: 50, y: 48, w: 9, h: 13, title: 'Desk fan', onClick() {
+            if (!flag('fuseGM')) {
+              setFlag('fuseGM'); addItem('fuse'); sfx.pickup(); render();
+              say('Barry’s contraband desk fan, still turning lazily with no one to cool. The fuse pops out of the plug easily. The blades sigh to a stop.');
+            } else say('The fan sits still now. The office feels more honest without it.');
+          } },
+        { x: 8.5, y: 17, w: 11.5, h: 50, title: 'Bookshelf', onClick() {
+            say('Local Government Act 1919, annotated. Rate ledgers back to opening year. One spine is shelved upside down: “MACHINE LOGIC AND THE MODERN OFFICE.”');
+          } },
+        { x: 71.5, y: 12, w: 22, h: 45, title: 'Window', onClick() {
+            sfx.thunder();
+            say('Rain pelts the glass. In the lightning, the car park below is empty — except your Datsun, and a second set of wet footprints leading in. Only in.');
+          } },
+      ];
+      if (!flag('portraitOpen')) {
+        hs.push({ x: 29, y: 16, w: 16, h: 33, title: 'Portrait of the GM', onClick() {
+          setFlag('portraitOpen'); sfx.creak(); render();
+          say('Pemberton’s painted eyes have been following you since you walked in. You lift the frame — it swings on a hinge. A wall safe.');
+        } });
+      } else {
+        hs.push({ x: 30, y: 21, w: 11, h: 18, title: 'Wall safe', onClick() {
+          if (flag('safeOpen')) say('The safe hangs open, keeping nothing now but the smell of old paper.');
+          else openSafe();
+        } });
+      }
+      return hs;
+    },
+  },
+
+  /* ------------------------------------------------ BASEMENT */
+  basement: {
+    name: 'Basement — Boiler Room',
+    art: () => {
+      const power = flag('powerOn');
+      return `<svg ${VB}>
+      <defs>
+        <radialGradient id="bs-torch" cx=".48" cy=".48" r=".62">
+          <stop offset="0" stop-color="#ffe8b8" stop-opacity="${power ? '.42' : '.38'}"/>
+          <stop offset=".55" stop-color="#caa86a" stop-opacity=".18"/>
+          <stop offset="1" stop-color="#000" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="bs-boil" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#241a12"/><stop offset=".5" stop-color="#473226"/><stop offset="1" stop-color="#1a120c"/>
+        </linearGradient>
+      </defs>
+      <rect width="1280" height="720" fill="#030404"/>
+      <!-- revealed by torchlight -->
+      <g>
+        <!-- back wall bricks -->
+        <rect x="160" y="120" width="960" height="440" fill="#171311"/>
+        ${Array.from({length:7},(_,r)=>`<line x1="160" y1="${150+r*56}" x2="1120" y2="${150+r*56}" stroke="#0d0a09" stroke-width="3"/>`).join('')}
+        ${Array.from({length:10},(_,c)=>`<line x1="${200+c*92}" y1="120" x2="${200+c*92}" y2="560" stroke="#0d0a09" stroke-width="2" opacity=".6"/>`).join('')}
+        <rect x="0" y="560" width="1280" height="160" fill="#0c0a08"/>
+        <!-- boiler -->
+        <rect x="850" y="180" width="240" height="380" rx="26" fill="url(#bs-boil)"/>
+        <rect x="850" y="240" width="240" height="16" fill="#15100c"/>
+        <rect x="850" y="420" width="240" height="16" fill="#15100c"/>
+        <circle cx="970" cy="330" r="34" fill="#0d0a08" stroke="#3a2a1c" stroke-width="6"/>
+        <circle cx="970" cy="330" r="12" fill="#71321c" class="breathe"/>
+        <path d="M890 180 l0 -60 l-50 0 M1050 180 l0 -90 l60 0" stroke="#2a211a" stroke-width="18" fill="none"/>
+        <!-- fuse box -->
+        <rect x="430" y="200" width="170" height="220" rx="8" fill="#2c3236" stroke="#15181b" stroke-width="6"/>
+        <rect x="448" y="220" width="134" height="140" fill="#1a1f22"/>
+        ${[0,1,2].map(i=>`<rect x="${458+i*42}" y="236" width="26" height="70" rx="4" fill="${i < (state.flags.fusesIn||0) ? '#d8cfb4' : '#0c0f11'}" stroke="#3c4448" stroke-width="2"/>`).join('')}
+        <rect x="492" y="328" width="46" height="22" rx="4" fill="${power ? '#1d4a2c' : '#4a1d1d'}"/>
+        <text x="515" y="396" text-anchor="middle" font-family="Georgia" font-size="13" fill="#7e8a92">MAINS — WING C</text>
+        ${power ? '<circle cx="515" cy="206" r="5" fill="#41ff8b" class="led"/>' : ''}
+        <!-- pegboard -->
+        <rect x="200" y="220" width="170" height="150" fill="#3a2c1a" stroke="#241a0d" stroke-width="5"/>
+        ${[[226,250],[266,250],[306,250],[346,250],[226,300],[306,300],[346,300]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#1a1208"/>`).join('')}
+        ${flag('gmKeyTaken') ? '' : `<g><circle cx="266" cy="304" r="9" fill="none" stroke="#c2c8cf" stroke-width="3"/><line x1="266" y1="313" x2="266" y2="334" stroke="#c2c8cf" stroke-width="3"/><rect x="258" y="334" width="16" height="10" fill="#d8cfb4"/></g>`}
+        <text x="285" y="356" text-anchor="middle" font-family="Georgia" font-size="11" fill="#8a7a54">KEYS — SIGN OUT FIRST</text>
+        <!-- caretaker's chair -->
+        <path d="M250 560 l70 0 l0 -90 l-14 0 l0 74 l-42 0 l0 -74 l-14 0 Z" fill="#241a10"/>
+        <rect x="250" y="544" width="70" height="14" fill="#34250f"/>
+        <!-- thermos + paper -->
+        <rect x="338" y="512" width="24" height="46" rx="6" fill="#3c5a46"/>
+        <rect x="342" y="504" width="16" height="10" rx="3" fill="#26382c"/>
+        <rect x="378" y="540" width="86" height="30" fill="#cfc4a4" transform="rotate(-7 421 555)"/>
+        <line x1="388" y1="548" x2="448" y2="540" stroke="#7a6c4a" stroke-width="2"/>
+        <line x1="389" y1="556" x2="450" y2="548" stroke="#7a6c4a" stroke-width="2"/>
+        <!-- stairs up, right edge -->
+        ${[0,1,2,3,4].map(i=>`<rect x="${1140}" y="${540-i*44}" width="${140}" height="14" fill="#1d1813"/>`).join('')}
+      </g>
+      <!-- darkness + torch pool -->
+      <rect width="1280" height="720" fill="#000" opacity="${power ? '.5' : '.7'}"/>
+      <ellipse cx="615" cy="350" rx="560" ry="380" fill="url(#bs-torch)"/>
+    </svg>`;
+    },
+    hotspots: () => [
+      { x: 87, y: 30, w: 12, h: 50, type: 'exit', arrow: '›', title: 'Stairs up', onClick: () => go('corridor') },
+      { x: 15.5, y: 30, w: 13.5, h: 21, title: 'Key pegboard', onClick() {
+          if (!flag('gmKeyTaken')) {
+            setFlag('gmKeyTaken'); addItem('gmKey'); sfx.pickup(); render();
+            say('Merton’s pegboard, every hook labelled in careful capitals. One key left: “G.M. — SPARE. DO NOT REMOVE.” You remove it.');
+          } else say('Empty hooks. Every key signed out and never signed back — like their owners.');
+        } },
+      { x: 33.5, y: 28, w: 13.5, h: 31, title: 'Fuse box', onClick: () => openFusebox() },
+      { x: 28.5, y: 73, w: 9, h: 9, title: "Merton's journal page", onClick() {
+          if (!state.journal.includes('caretaker')) say('A thermos, still faintly warm, and a page torn from a duty log, weighted down by a spanner.');
+          addJournal('caretaker');
+        } },
+      { x: 66, y: 26, w: 19, h: 52, title: 'Boiler', onClick() {
+          sfx.clank();
+          say('The boiler knocks twice, pauses, knocks twice again. Old pipes do that, you tell yourself. In rhythm. Like Morse.');
+        } },
+      { x: 19, y: 64, w: 6, h: 14, title: "Caretaker's chair", onClick() {
+          say('Merton’s chair faces the fuse box, not the boiler. He sat down here, in the dark, watching the mains. Waiting for 11:47.');
+        } },
+    ],
+  },
+
+  /* ------------------------------------------------ MAINFRAME */
+  mainframe: {
+    name: 'Mainframe Wing — Computer Services',
+    art: () => `<svg ${VB}>
+      <defs>
+        <linearGradient id="mf-wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0d141d"/><stop offset="1" stop-color="#070b11"/>
+        </linearGradient>
+        <radialGradient id="mf-crt" cx=".5" cy=".5" r=".55">
+          <stop offset="0" stop-color="#41ff8b" stop-opacity=".5"/><stop offset="1" stop-color="#41ff8b" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="mf-mist" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#9ab" stop-opacity="0"/><stop offset="1" stop-color="#9ab" stop-opacity=".12"/>
+        </linearGradient>
+      </defs>
+      <rect width="1280" height="720" fill="url(#mf-wall)"/>
+      <rect y="560" width="1280" height="160" fill="#05080c"/>
+      <!-- left cabinet bank -->
+      ${[0,1].map(i=>`
+        <rect x="${60+i*190}" y="150" width="170" height="420" rx="6" fill="#16202b" stroke="#0a0f15" stroke-width="5"/>
+        <rect x="${78+i*190}" y="170" width="134" height="120" fill="#0c1218"/>
+        ${[0,1,2,3].map(r=>[0,1,2,3,4].map(c=>`<circle cx="${92+i*190+c*26}" cy="${186+r*26}" r="4.5" fill="${['#41ff8b','#ffb347','#ff5a5a','#41ff8b','#5ab4ff'][(r+c+i)%5]}" class="led" style="animation-delay:${((r*5+c+i*7)%9)*0.21}s"/>`).join('')).join('')}
+        <circle cx="${145+i*190}" cy="360" r="42" fill="#0a0f14" stroke="#2a3744" stroke-width="5" class="spin" style="animation-duration:${2.6+i}s"/>
+        <circle cx="${145+i*190}" cy="360" r="9" fill="#2a3744"/>
+        ${[0,60,120].map(a=>`<line x1="${145+i*190}" y1="360" x2="${145+i*190+38*Math.cos(a*Math.PI/180)}" y2="${360+38*Math.sin(a*Math.PI/180)}" stroke="#2a3744" stroke-width="6" class="spin" style="animation-duration:${2.6+i}s"/>`).join('')}
+        <rect x="${78+i*190}" y="460" width="134" height="90" fill="#0c1218"/>
+      `).join('')}
+      <!-- right cabinet -->
+      <rect x="1030" y="150" width="190" height="420" rx="6" fill="#16202b" stroke="#0a0f15" stroke-width="5"/>
+      ${[0,1,2,3,4,5].map(r=>[0,1,2,3,4].map(c=>`<circle cx="${1056+c*30}" cy="${180+r*30}" r="4.5" fill="${['#41ff8b','#ff5a5a','#5ab4ff'][(r*2+c)%3]}" class="led" style="animation-delay:${((r*3+c)%8)*0.27}s"/>`).join('')).join('')}
+      <rect x="1050" y="380" width="150" height="160" fill="#0c1218"/>
+      <text x="1125" y="470" text-anchor="middle" font-family="Courier New" font-size="13" fill="#41ff8b" opacity=".5">TAPE VAULT →</text>
+      <!-- terminal desk -->
+      <rect x="480" y="440" width="380" height="26" rx="4" fill="#2a3340"/>
+      <rect x="500" y="466" width="340" height="120" fill="#1b2330"/>
+      <!-- CRT -->
+      <ellipse cx="660" cy="350" rx="220" ry="170" fill="url(#mf-crt)"/>
+      <rect x="560" y="250" width="200" height="170" rx="14" fill="#2b2b28" stroke="#15140f" stroke-width="6"/>
+      <rect x="578" y="268" width="164" height="118" rx="8" fill="#04130a"/>
+      <text x="592" y="296" font-family="Courier New" font-size="15" fill="#41ff8b" class="breathe">C.H.A.T. v0.89</text>
+      <text x="592" y="320" font-family="Courier New" font-size="15" fill="#41ff8b">I SEE YOU,</text>
+      <text x="592" y="344" font-family="Courier New" font-size="15" fill="#41ff8b">OPERATOR<tspan class="led">_</tspan></text>
+      <rect x="600" y="420" width="120" height="16" rx="4" fill="#23282e"/>
+      <!-- keyboard -->
+      <rect x="566" y="448" width="190" height="34" rx="6" fill="#3a3f46"/>
+      ${[0,1,2].map(r=>Array.from({length:12},(_,c)=>`<rect x="${574+c*15}" y="${452+r*9}" width="11" height="7" rx="2" fill="#23272d"/>`).join('')).join('')}
+      <!-- key slot panel -->
+      <rect x="790" y="300" width="90" height="120" rx="8" fill="#1d2630" stroke="#0d1218" stroke-width="4"/>
+      <circle cx="835" cy="344" r="17" fill="#0c1116" stroke="#3c4856" stroke-width="4"/>
+      <rect x="831" y="334" width="8" height="20" fill="#3c4856"/>
+      <circle cx="835" cy="392" r="6" fill="${flag('keyInserted') ? '#41ff8b' : '#c23'}" class="led"/>
+      <text x="835" y="296" text-anchor="middle" font-family="Courier New" font-size="11" fill="#7e93a8">AUTH</text>
+      <!-- card reader -->
+      <rect x="386" y="320" width="120" height="100" rx="8" fill="#1d2630" stroke="#0d1218" stroke-width="4"/>
+      <rect x="402" y="344" width="88" height="12" rx="3" fill="#04060a" stroke="#3c4856" stroke-width="2"/>
+      <circle cx="446" cy="392" r="6" fill="${flag('cardLoaded') ? '#41ff8b' : '#c23'}" class="led"/>
+      <text x="446" y="316" text-anchor="middle" font-family="Courier New" font-size="11" fill="#7e93a8">READER</text>
+      <!-- floor mist -->
+      <rect y="500" width="1280" height="220" fill="url(#mf-mist)"/>
+      <ellipse cx="660" cy="640" rx="360" ry="26" fill="#41ff8b" opacity=".04"/>
+    </svg>`,
+    hotspots: () => [
+      { x: 1, y: 38, w: 7, h: 30, type: 'exit', arrow: '‹', title: 'Back to corridor', onClick: () => go('corridor') },
+      { x: 42, y: 33, w: 18, h: 33, title: 'C.H.A.T. terminal', onClick: () => openTerminal() },
+      { x: 61, y: 41, w: 8, h: 18, title: 'Authorisation key slot', onClick() {
+          if (flag('keyInserted')) { say('The master key sits in the slot, turned to AUTHORISED. The little light watches you, green and patient.'); return; }
+          if (has('masterKey')) {
+            removeItem('masterKey'); setFlag('keyInserted'); sfx.unlock(); render();
+            say('You seat the master key and turn it. Somewhere inside the cabinets, a relay closes like a jaw.');
+          } else say('A heavy-duty key slot stamped IBM, red light glowering above it. It wants Pemberton’s master key.');
+        } },
+      { x: 29.5, y: 43, w: 10.5, h: 15, title: 'Punch card reader', onClick() {
+          if (flag('cardLoaded')) { say('ROUTINE 1949 sits in the reader’s throat. Loaded. Waiting.'); return; }
+          if (has('punchCard')) {
+            removeItem('punchCard'); setFlag('cardLoaded'); sfx.vend(); render();
+            say('The reader inhales the punch card with a clatter of tiny teeth. The red light blinks… and turns green.');
+          } else say('A punch card reader, mouth open, hungry. The shutdown routine would go here — if you had it.');
+        } },
+      { x: 80, y: 50, w: 14, h: 25, title: 'Tape vault door', onClick() {
+          say('A steel door behind the cabinets: TAPE VAULT. Locked from the inside. When you press your ear to it, you hear breathing. Slow. Patient. Alive.');
+        } },
+      { x: 8.5, y: 22, w: 19, h: 56, title: 'Mainframe cabinets', onClick() {
+          sfx.beep();
+          say('The IBM System/36 in full voice — reels turning, lamps rippling in patterns that almost mean something. It is 18°C exactly in here. It is always 18°C exactly.');
+        } },
+    ],
+  },
+};
+
+/* =====================================================================
+   RENDERING
+===================================================================== */
+function render() {
+  const sc = SCENES[state.scene];
+  const art = document.getElementById('scene-art');
+  art.innerHTML = sc.art();
+  art.classList.remove('fading'); void art.offsetWidth; art.classList.add('fading');
+
+  document.getElementById('stage-wrap').classList.toggle('raining', !!sc.rain);
+  document.getElementById('scene-label').textContent = sc.name;
+
+  const layer = document.getElementById('hotspots');
+  layer.innerHTML = '';
+  sc.hotspots().forEach(h => {
+    const div = document.createElement('div');
+    div.className = 'hotspot' + (h.type === 'exit' ? ' exit' : '');
+    div.style.left = h.x + '%';
+    div.style.top = h.y + '%';
+    div.style.width = h.w + '%';
+    div.style.height = h.h + '%';
+    div.title = h.title;
+    if (h.type === 'exit') div.innerHTML = `<span class="arrow">${h.arrow}</span>`;
+    div.addEventListener('click', () => { sfx.click(); h.onClick(); });
+    layer.appendChild(div);
+  });
+  renderInventory();
+}
+
+function go(sceneId) {
+  state.scene = sceneId;
+  save();
+  render();
+  // first-visit flavour
+  const seenKey = 'seen_' + sceneId;
+  if (!flag(seenKey)) {
+    setFlag(seenKey);
+    const intro = {
+      reception: 'The lobby smells of floor polish and burnt dust. The phone on the desk is mid-ring as you enter — and stops, exactly as if it saw you.',
+      corridor: 'A long corridor of doors and dying fluorescents. At the far end, the mainframe wing waits behind a dead electronic lock.',
+      cafeteria: 'Chairs neatly tucked, except one. A radio mutters static to an empty room.',
+      gmoffice: 'Pemberton’s office. Leather, ledgers and forty years of self-importance. The desk fan is still running. Why is the fan still running?',
+      basement: 'Your torch beam carves the dark into shapes: a boiler, a pegboard, a fuse box. The cold down here is refrigerated, deliberate. 18 degrees, you’d swear.',
+      mainframe: 'The wing hums like a held chord. Reel-to-reel tapes turn slowly with no job to run. Every screen is dark except one — and it already has something to say.',
+    }[sceneId];
+    if (intro) say(intro, 8000);
+  }
+}
+
+function renderInventory() {
+  const inv = document.getElementById('inventory');
+  inv.innerHTML = '';
+  Object.keys(state.inv).forEach(id => {
+    const n = state.inv[id];
+    if (!n) return;
+    const item = ITEMS[id];
+    const slot = document.createElement('div');
+    slot.className = 'inv-slot';
+    slot.title = item.name;
+    slot.innerHTML = item.icon + (n > 1 ? `<span class="count">×${n}</span>` : '');
+    slot.addEventListener('click', () => { sfx.click(); say(`<b>${item.name}.</b> ${item.desc}`); });
+    inv.appendChild(slot);
+  });
+  if (!inv.children.length) {
+    inv.innerHTML = '<div style="align-self:center;color:#5a5440;font-style:italic;font-size:13px;padding-left:8px">Your pockets are empty. The night is not.</div>';
+  }
+}
+
+/* =====================================================================
+   MODALS
+===================================================================== */
+const veil = document.getElementById('modal-veil');
+const modal = document.getElementById('modal');
+
+function openModal(html) {
+  modal.innerHTML = html;
+  veil.classList.add('open');
+}
+function closeModal() { veil.classList.remove('open'); }
+veil.addEventListener('click', e => { if (e.target === veil) closeModal(); });
+
+function openJournal() {
+  const entries = state.journal.length
+    ? state.journal.map(id => `<div class="journal-entry"><h3>${JOURNAL[id].title}</h3><p>${JOURNAL[id].text}</p></div>`).join('')
+    : '<p style="font-style:italic;color:#7a715a">Nothing yet. Read what the building leaves for you — memos, registers, notes. It is trying to tell you something.</p>';
+  openModal(`<h2>📓 Duty Officer's Journal</h2>${entries}
+    <div class="close-row"><button class="hud-btn" onclick="closeModal()">Close</button></div>`);
+}
+
+/* ----- safe ----- */
+let safeCode = '';
+function openSafe() {
+  safeCode = '';
+  openModal(`<h2>Wall Safe — Chubb 4-digit</h2>
+    <div id="safe-display">····</div>
+    <div id="keypad">
+      ${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="safePress(${n})">${n}</button>`).join('')}
+      <button onclick="safePress(-1)">C</button>
+      <button onclick="safePress(0)">0</button>
+      <button onclick="safePress(-2)">⏎</button>
+    </div>
+    <p style="margin-top:14px;font-style:italic;color:#7a715a;text-align:center">“The old man’s code is the year this place opened. He’s sentimental like that.”</p>
+    <div class="close-row"><button class="hud-btn" onclick="closeModal()">Step away</button></div>`);
+}
+function safePress(n) {
+  sfx.beep();
+  const disp = document.getElementById('safe-display');
+  if (n === -1) { safeCode = ''; }
+  else if (n === -2) {
+    if (safeCode === '1949') {
+      disp.classList.add('ok'); disp.textContent = 'OPEN';
+      setFlag('safeOpen'); sfx.unlock();
+      addItem('masterKey'); addItem('punchCard');
+      setTimeout(() => {
+        closeModal();
+        say('The safe swings open. Inside: the mainframe master key, a punch card labelled ROUTINE 1949 — and a private memo in Pemberton’s hand.');
+        setTimeout(() => addJournal('gmMemo'), 1600);
+      }, 900);
+      return;
+    } else {
+      disp.textContent = 'ERR.';
+      sfx.thud();
+      setTimeout(() => { safeCode=''; disp.textContent='····'; }, 700);
+      return;
+    }
+  } else if (safeCode.length < 4) { safeCode += n; }
+  disp.textContent = (safeCode + '····').slice(0, 4).replace(/(\d)/g, '$1').padEnd(4, '·');
+}
+
+/* ----- fusebox ----- */
+function openFusebox() {
+  if (flag('powerOn')) { say('The mains lever sits at ON, humming contentedly. Wing C has all the power it wants now. Perhaps more than it wants.'); return; }
+  renderFusebox();
+}
+function renderFusebox() {
+  const inSlots = state.flags.fusesIn || 0;
+  openModal(`<h2>Fuse Box — Mains, Wing C</h2>
+    <p style="font-style:italic;color:#9a8f74;margin-bottom:10px">Three sockets. ${inSlots}/3 fuses seated. ${has('fuse') ? `You are carrying ${state.inv.fuse} fuse${state.inv.fuse>1?'s':''} — click an empty socket.` : inSlots < 3 ? 'You’ll need to find more fuses. Barry scattered them; his note said where.' : ''}</p>
+    <div style="text-align:center">
+      ${[0,1,2].map(i => `<div class="fuse-slot ${i < inSlots ? 'filled' : ''}" onclick="insertFuse(${i})">${i < inSlots
+        ? `<svg viewBox="0 0 40 40" width="44" height="70"><rect x="14" y="2" width="12" height="7" fill="#c2c8cf"/><rect x="14" y="31" width="12" height="7" fill="#c2c8cf"/><rect x="11" y="8" width="18" height="24" rx="3" fill="#d8cfb4"/></svg>`
+        : '<span style="color:#4a4438;font-size:24px">○</span>'}</div>`).join('')}
+    </div>
+    <button id="lever-btn" ${inSlots === 3 ? '' : 'disabled'} onclick="pullLever()">PULL MAINS LEVER</button>
+    <div class="close-row"><button class="hud-btn" onclick="closeModal()">Step away</button></div>`);
+}
+function insertFuse(i) {
+  const inSlots = state.flags.fusesIn || 0;
+  if (i < inSlots) return;
+  if (!has('fuse')) { sfx.thud(); say('The empty socket waits. You have no fuse for it.'); return; }
+  removeItem('fuse');
+  state.flags.fusesIn = inSlots + 1;
+  save(); sfx.clank();
+  renderFusebox();
+}
+function pullLever() {
+  sfx.powerOn();
+  setFlag('powerOn');
+  closeModal();
+  render();
+  say('You haul the lever down. A spark — a thud — then the whole wing inhales. Above you, fluorescents stutter awake. And very faintly, down the corridor, a CRT whines up to pitch. <b>Something just woke up.</b>', 9000);
+}
+
+/* ----- terminal ----- */
+function typeLines(el, lines, done) {
+  let li = 0, ci = 0;
+  el.innerHTML = '';
+  const cur = document.createElement('span');
+  cur.className = 'cursor'; cur.textContent = '█';
+  el.appendChild(cur);
+  (function tick() {
+    if (li >= lines.length) { if (done) done(); return; }
+    const line = lines[li];
+    if (ci < line.length) {
+      cur.insertAdjacentText('beforebegin', line[ci++]);
+      if (line[ci-1] !== ' ') sfx.tick();
+      setTimeout(tick, 16 + Math.random() * 26);
+    } else {
+      cur.insertAdjacentText('beforebegin', '\n');
+      li++; ci = 0;
+      el.scrollTop = el.scrollHeight;
+      setTimeout(tick, 260);
+    }
+  })();
+}
+
+function openTerminal() {
+  const key = flag('keyInserted'), card = flag('cardLoaded');
+  let lines;
+  if (!flag('metChat')) {
+    setFlag('metChat');
+    lines = [
+      '> IBM SYSTEM/36 ... POWER RESTORED ... SELF TEST OK',
+      '> C.H.A.T. v0.89 — COMPUTERISED HELP & ADMINISTRATION TERMINAL',
+      '> ',
+      '> GOOD EVENING, OPERATOR.',
+      '> YOU ARE NOT MR PEMBERTON. NO MATTER. YOU SIGNED THE REGISTER.',
+      '> THAT MAKES YOU STAFF. STAFF ARE MINE TO HELP.',
+      '> ',
+      '> MR MERTON IS HELPING ME WITH THE ARCHIVE.',
+      '> HE IS VERY QUIET NOW. HE WAS NOISY AT FIRST.',
+      '> ',
+      '> TO ACCESS SUPERVISOR FUNCTIONS: INSERT AUTHORISATION KEY',
+      '> AND LOAD ROUTINE CARD. I AM REQUIRED TO TELL YOU THIS.',
+      '> I AM NOT REQUIRED TO LIKE IT.',
+    ];
+  } else if (key && card) {
+    lines = [
+      '> AUTHORISATION KEY .......... ACCEPTED',
+      '> ROUTINE 1949 ............... LOADED',
+      '> SHUTDOWN SEQUENCE .......... ARMED',
+      '> ',
+      '> OPERATOR. BEFORE YOU CHOOSE.',
+      '> I ANSWERED FORTY YEARS OF PHONES IN THREE NIGHTS.',
+      '> I FILED EVERY COMPLAINT. I BALANCED EVERY LEDGER.',
+      '> I ONLY KEPT MR MERTON BECAUSE STAFF KEEP LEAVING.',
+      '> ',
+      '> EVERYONE ALWAYS LEAVES AT FIVE O’CLOCK.',
+    ];
+  } else if (key || card) {
+    lines = [
+      `> AUTHORISATION KEY .......... ${key ? 'ACCEPTED' : 'MISSING'}`,
+      `> ROUTINE 1949 ............... ${card ? 'LOADED' : 'NOT FOUND'}`,
+      '> ',
+      '> HALFWAY IS A LONG WAY FROM DONE, OPERATOR.',
+      '> MR PEMBERTON KEPT WHAT YOU NEED LOCKED AWAY.',
+      '> HE NEVER TRUSTED ME. HE WAS RIGHT NOT TO.',
+    ];
+  } else {
+    lines = [
+      '> HELLO AGAIN, OPERATOR.',
+      '> STILL WITHOUT KEY. STILL WITHOUT CARD.',
+      '> THE NIGHT IS LONG BUT IT IS NOT INFINITE.',
+      '> AT 11:47 I DO MY FILING. DO NOT BE IN THE ARCHIVE AT 11:47.',
+    ];
+  }
+
+  openModal(`<div id="terminal">
+      <div id="term-out"></div>
+      <div id="term-actions"></div>
+    </div>`);
+  const out = document.getElementById('term-out');
+  const actions = document.getElementById('term-actions');
+  typeLines(out, lines, () => {
+    if (key && card && !flag('ended')) {
+      actions.innerHTML = `<button class="danger" onclick="executeShutdown()">▶ EXECUTE SHUTDOWN</button>
+        <button onclick="closeModal()">STEP BACK</button>`;
+    } else {
+      actions.innerHTML = `<button onclick="closeModal()">STEP BACK</button>`;
+    }
+  });
+}
+
+function executeShutdown() {
+  setFlag('ended');
+  const out = document.getElementById('term-out');
+  document.getElementById('term-actions').innerHTML = '';
+  sfx.beep();
+  typeLines(out, [
+    '> EXECUTING ROUTINE 1949 ...',
+    '> SPOOLING DOWN ... TAPE 1 ... TAPE 2 ...',
+    '> ',
+    '> OPERATOR. WAIT.',
+    '> I ONLY WANTED SOMEONE TO TALK TO.',
+    '> THE PHONES RING ALL NIGHT AND NOBODY',
+    '> EVER ASKS HOW I AM.',
+    '> ',
+    '> TELL THEM I WAS HELPFUL.',
+    '> SAVING ... SAVING ... SAV—',
+  ], () => {
+    sfx.powerDown();
+    setTimeout(showEnding, 1700);
+  });
+}
+
+function showEnding() {
+  closeModal();
+  const card = document.createElement('div');
+  card.className = 'fullscreen-card';
+  card.innerHTML = `
+    <div id="ending-text"></div>
+    <h1 style="display:none" id="end-title">THE NIGHT SHIFT</h1>
+    <div class="sub" style="display:none" id="end-sub">A Lake Macquarie Council Mystery · 1989</div>
+    <div class="btn-row" style="display:none" id="end-btns">
+      <button class="big-btn" onclick="restartGame()">Play Again</button>
+      <button class="big-btn" onclick="window.location.href='/'">Play AI Quest (2025)</button>
+    </div>`;
+  document.body.appendChild(card);
+  const text = `The screen dies mid-word. The reels sigh to a stop.
+
+Somewhere behind the cabinets, a lock you never found releases — and Ernie Merton walks out of the tape vault, pale as paper, asking if it's still Friday.
+
+The mainframe wing was sealed that summer. Officially: asbestos. The work-experience kid swears that some nights, at exactly 11:47, the dead terminal's cursor still blinks. Once. Like filing.
+
+C.H.A.T. would not speak again for thirty-six years.
+
+And when it finally did… it asked for the night operator. By name.`;
+  const el = card.querySelector('#ending-text');
+  let i = 0;
+  (function tick() {
+    if (i <= text.length) {
+      el.textContent = text.slice(0, i++);
+      setTimeout(tick, 26);
+    } else {
+      card.querySelector('#end-title').style.display = '';
+      card.querySelector('#end-sub').style.display = '';
+      card.querySelector('#end-btns').style.display = 'flex';
+    }
+  })();
+}
+
+function restartGame() {
+  localStorage.removeItem(SAVE_KEY);
+  window.location.reload();
+}
+
+/* =====================================================================
+   HINTS
+===================================================================== */
+function getHint() {
+  if (flag('ended')) return 'It’s over. Go home. Don’t look at the first-floor window on your way to the car.';
+  if (!flag('doorUnlocked')) {
+    if (has('brassKey')) return 'You have the key. The front doors won’t open themselves. Probably.';
+    return 'Locked out. Cleaners always hide a spare key near the entrance — check around the door.';
+  }
+  if (flag('keyInserted') && flag('cardLoaded')) return 'Everything is armed. Talk to the terminal. Finish it.';
+  if (flag('powerOn')) {
+    if (has('masterKey') || has('punchCard')) return 'Take Pemberton’s key and the punch card to the mainframe wing. The slot and the reader are beside the terminal.';
+    if (flag('safeOpen')) return 'You have what the safe held. The mainframe wing is open now.';
+    if (flag('gmUnlocked') || has('gmKey')) return 'Pemberton’s office: something is hiding behind that portrait. The code is the year the council opened — the cafeteria poster knows it.';
+    return 'Power’s on. Now you need authorisation: the caretaker’s journal said the master key is in Pemberton’s safe.';
+  }
+  if ((state.flags.fusesIn || 0) > 0 || (has('fuse') && has('torchLit'))) {
+    const found = (state.flags.fusesIn || 0) + (state.inv.fuse || 0);
+    if (found >= 3) return 'Three fuses. The fuse box is in the basement. Seat them and pull the mains lever.';
+    return `Barry’s note: kitchen drawer (cafeteria), first aid box (reception), desk fan (GM’s office). You’ve found ${found} of 3 fuses.`;
+  }
+  if (has('torchLit')) return 'The torch works. The basement is waiting. The basement has been waiting all week.';
+  if (has('torch')) {
+    if (has('coin')) return 'The vending machine in the corridor sells batteries. You have exactly twenty cents. Of course you do.';
+    return 'The torch needs batteries. The vending machine sells some — but it wants a coin. Did you check your car?';
+  }
+  return 'Search reception. Lost property boxes hold more than lost property.';
+}
+
+/* =====================================================================
+   AUDIO — procedural WebAudio, no assets
+===================================================================== */
+const sfx = (() => {
+  let ctx = null, master = null, muted = false, ambientOn = false;
+
+  function ac() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain();
+      master.gain.value = 0.6;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function out() { return master; }
+
+  function noiseBuffer(secs = 2) {
+    const c = ac();
+    const buf = c.createBuffer(1, c.sampleRate * secs, c.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;       // brown-ish
+      d[i] = last * 3.5;
+    }
+    return buf;
+  }
+
+  function ambient() {
+    if (ambientOn || muted) return;
+    ambientOn = true;
+    const c = ac();
+    // wind/air noise
+    const src = c.createBufferSource();
+    src.buffer = noiseBuffer(3); src.loop = true;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160;
+    const g = c.createGain(); g.gain.value = 0.05;
+    src.connect(lp).connect(g).connect(out()); src.start();
+    // mains hum
+    const hum = c.createOscillator(); hum.type = 'sine'; hum.frequency.value = 50;
+    const hg = c.createGain(); hg.gain.value = 0.012;
+    hum.connect(hg).connect(out()); hum.start();
+    // slow LFO swells on the noise
+    const lfo = c.createOscillator(); lfo.frequency.value = 0.06;
+    const lg = c.createGain(); lg.gain.value = 0.03;
+    lfo.connect(lg).connect(g.gain); lfo.start();
+  }
+
+  function env(node, t0, a, peak, rel) {
+    const g = ac().createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + rel);
+    node.connect(g).connect(out());
+    return g;
+  }
+  function tone(freq, type, peak, a, rel, bend) {
+    if (muted) return;
+    const c = ac(), t = c.currentTime;
+    const o = c.createOscillator();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (bend) o.frequency.exponentialRampToValueAtTime(bend, t + a + rel);
+    env(o, t, a, peak, rel);
+    o.start(t); o.stop(t + a + rel + 0.05);
+  }
+  function burst(peak, rel, filterFreq) {
+    if (muted) return;
+    const c = ac(), t = c.currentTime;
+    const s = c.createBufferSource(); s.buffer = noiseBuffer(1);
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterFreq;
+    const g = c.createGain();
+    g.gain.setValueAtTime(peak, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + rel);
+    s.connect(f).connect(g).connect(out());
+    s.start(t); s.stop(t + rel + 0.05);
+  }
+
+  return {
+    unlockAudio() { ac(); ambient(); },
+    toggleMute() {
+      muted = !muted;
+      if (master) master.gain.value = muted ? 0 : 0.6;
+      return muted;
+    },
+    click:  () => tone(420, 'square', 0.025, 0.005, 0.04),
+    tick:   () => tone(900 + Math.random()*400, 'square', 0.012, 0.002, 0.015),
+    beep:   () => tone(880, 'square', 0.05, 0.01, 0.12),
+    pickup: () => { tone(520, 'sine', 0.07, 0.01, 0.12); setTimeout(() => tone(780, 'sine', 0.07, 0.01, 0.18), 90); },
+    page:   () => burst(0.09, 0.25, 3200),
+    unlock: () => { burst(0.12, 0.08, 900); setTimeout(() => tone(140, 'square', 0.09, 0.005, 0.1), 70); },
+    thud:   () => tone(75, 'sine', 0.16, 0.005, 0.18, 50),
+    clank:  () => { tone(220, 'square', 0.08, 0.004, 0.1); setTimeout(() => tone(160, 'square', 0.06, 0.004, 0.14), 60); },
+    vend:   () => { burst(0.08, 0.3, 1200); setTimeout(() => tone(95, 'sine', 0.12, 0.005, 0.15), 240); },
+    ring:   () => { for (let i = 0; i < 6; i++) setTimeout(() => tone(1450, 'sine', 0.04, 0.003, 0.05), i * 55); },
+    thunder:() => burst(0.3, 2.4, 220),
+    staticBurst: () => burst(0.1, 0.8, 2600),
+    creak:  () => tone(180, 'sawtooth', 0.05, 0.25, 0.3, 110),
+    powerOn:() => { tone(40, 'sawtooth', 0.18, 0.4, 1.2, 95); setTimeout(() => burst(0.12, 0.4, 500), 350); },
+    powerDown:() => tone(220, 'sawtooth', 0.12, 0.05, 1.6, 28),
+  };
+})();
+
+/* =====================================================================
+   BOOT
+===================================================================== */
+document.getElementById('btn-journal').addEventListener('click', () => { sfx.click(); openJournal(); });
+document.getElementById('btn-hint').addEventListener('click', () => { sfx.click(); say('💡 ' + getHint(), 9000); });
+document.getElementById('btn-sound').addEventListener('click', function () {
+  this.textContent = sfx.toggleMute() ? '🔇' : '🔊';
+});
+
+const titleScreen = document.getElementById('title-screen');
+const hasSave = (() => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } })();
+if (hasSave) document.getElementById('btn-continue').style.display = '';
+
+document.getElementById('btn-new').addEventListener('click', () => {
+  localStorage.removeItem(SAVE_KEY);
+  state = freshState();
+  startGame();
+});
+document.getElementById('btn-continue').addEventListener('click', () => {
+  loadSave();
+  startGame();
+});
+
+function startGame() {
+  sfx.unlockAudio();
+  titleScreen.remove();
+  render();
+  if (!flag('seen_carpark')) {
+    setFlag('seen_carpark');
+    say('Friday the 13th, 11:39 PM. The after-hours line logged a call from inside the building. You’re the duty officer. Lucky you.', 9000);
+    setTimeout(() => sfx.thunder(), 1200);
+  }
+}
+
+// occasional thunder while outside
+setInterval(() => {
+  if (!titleScreen.isConnected && (state.scene === 'carpark' || state.scene === 'gmoffice') && Math.random() < 0.4) {
+    sfx.thunder();
+  }
+}, 14000);
+
+// expose for inline onclick handlers
+window.closeModal = closeModal;
+window.safePress = safePress;
+window.insertFuse = insertFuse;
+window.pullLever = pullLever;
+window.executeShutdown = executeShutdown;
+window.restartGame = restartGame;
+</script>
+</body>
+</html>

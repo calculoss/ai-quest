@@ -104,6 +104,17 @@ function StartScreen({ onStart, onLoad, onViewLeaderboard }) {
           >
             HIGH SCORES
           </button>
+          <br />
+          <button
+            className="retro-button mt-2"
+            style={{ color: '#9ab8ff', borderColor: '#9ab8ff' }}
+            onClick={() => {
+              soundManager.play('click');
+              window.location.href = '/nightshift/index.html';
+            }}
+          >
+            🔦 BONUS: THE NIGHT SHIFT
+          </button>
         </div>
       ) : (
         <div className="mt-3">
